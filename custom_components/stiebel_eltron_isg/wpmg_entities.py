@@ -48,9 +48,9 @@ WPMG_MEASUREMENTS = (
     ("system_values", "hot_gas_mode_dhw_flow_temperature", "°C"),
     ("system_values", "outside_temperature_averaged", "°C"),
     ("system_values", "dhw_temperature_weighted", "°C"),
-    ("system_values", "evaporation_temperature_in_high_pressure_range", "°C"),
+    ("system_values", "condensation_temperature", "°C"),
     ("system_values", "condensation_temperature_in_high_pressure_range", "°C"),
-    ("system_values", "condensation_temperature_in_low_pressure_range", "°C"),
+    ("system_values", "evaporation_temperature", "°C"),
     ("system_values", "superheating", "K"),
     ("system_values", "supercooling", "K"),
     ("system_values", "pressure_low_pressure_side", "bar"),
@@ -68,17 +68,30 @@ WPMG_MEASUREMENTS = (
     ("system_values", "l2_power_consumption", "W"),
     ("system_values", "l3_power_consumption", "W"),
     ("system_values", "set_buffer_cylinder_temperature", "°C"),
+    ("system_values", "start_delay_remaining_time", "s"),
     ("system_values", "current_output_stage_compressor", ""),
     ("system_values", "current_output_stage_internal_booster_heater", ""),
     ("system_values", "percentage_compressor_speed", "%"),
+    ("system_values", "operating_hours_compressor", "h"),
+    ("system_values", "operating_hours_dhw", "h"),
+    ("system_values", "operating_hours_external_additional_heater", "h"),
 )
+
+# Alpha 4 keys of entities that measure the same register under a new name.
+# The alpha 4 names followed the manual, which has these two the wrong way round.
+WPMG_RENAMED_MEASUREMENTS = {
+    "evaporation_temperature_in_high_pressure_range": "condensation_temperature",
+    "condensation_temperature_in_low_pressure_range": "evaporation_temperature",
+}
+# Alpha 4 status entities that are gone: start_delay_active is now the
+# start_delay_remaining_time sensor, which is a countdown in seconds.
+WPMG_REMOVED_STATUSES = ("start_delay_active",)
 
 WPMG_STATUSES = (
     ("system_values", "sg_ready_input_1"),
     ("system_values", "sg_ready_input_2"),
     ("system_values", "external_stop_pool_heating"),
     ("system_values", "external_start_brine_pump"),
-    ("system_values", "start_delay_active"),
     ("system_state", "control_signal_external_booster_heater"),
     ("system_state", "control_signal_internal_booster_heater_stage_2"),
     ("system_state", "control_signal_heating_circuit_1_circulation_pump"),

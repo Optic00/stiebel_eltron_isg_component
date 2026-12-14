@@ -742,7 +742,7 @@ async def test_wpm_g_flow_does_not_detect_the_model(
     mock_get_controller_model.assert_not_called()
     assert [(event.register_type, event.address) for event in unit.read_events][:2] == [
         ("input", 6000),
-        ("input", 6099),
+        ("input", 6049),
     ]
     assert not unit.holding
 

@@ -50,6 +50,7 @@ from .migration import (
     async_remove_unsupported_wpmsystem_runtime_sensors,
     duplicate_entity_issue_id,
 )
+from .wpmg_entities import WPMG_REMOVED_STATUSES, WPMG_RENAMED_MEASUREMENTS
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -81,16 +82,35 @@ def _platforms_for_entry(entry: StiebelEltronConfigEntry) -> list[Platform]:
 
 
 @callback
-def _async_remove_wpm_g_diagnostic_button(
+def _async_migrate_wpm_g_test_build_entities(
     hass: HomeAssistant, entry: StiebelEltronConfigEntry
 ) -> None:
-    """Remove the registry entry of the alpha 3 scan button, which is gone."""
+    """Carry the registry entries of earlier WPM G test builds over.
+
+    Alpha 3 had a scan button and alpha 4 a start delay flag, both gone. Two
+    alpha 4 temperatures keep their entity and history under their new key,
+    since they read the same register.
+    """
     registry = er.async_get(hass)
-    entity_id = registry.async_get_entity_id(
-        Platform.BUTTON, DOMAIN, build_unique_id(entry, WPMG_RUN_DIAGNOSTIC)
-    )
-    if entity_id is not None:
-        registry.async_remove(entity_id)
+    removed = [(Platform.BUTTON, WPMG_RUN_DIAGNOSTIC)] + [
+        (Platform.BINARY_SENSOR, f"wpmg_{attribute}")
+        for attribute in WPMG_REMOVED_STATUSES
+    ]
+    for platform, key in removed:
+        entity_id = registry.async_get_entity_id(
+            platform, DOMAIN, build_unique_id(entry, key)
+        )
+        if entity_id is not None:
+            registry.async_remove(entity_id)
+    for old, new in WPMG_RENAMED_MEASUREMENTS.items():
+        entity_id = registry.async_get_entity_id(
+            Platform.SENSOR, DOMAIN, build_unique_id(entry, f"wpmg_{old}")
+        )
+        new_unique_id = build_unique_id(entry, f"wpmg_{new}")
+        if entity_id is not None and not registry.async_get_entity_id(
+            Platform.SENSOR, DOMAIN, new_unique_id
+        ):
+            registry.async_update_entity(entity_id, new_unique_id=new_unique_id)
 
 
 def _unsupported_controller_issue_id(entry: StiebelEltronConfigEntry) -> str:
@@ -191,7 +211,7 @@ async def async_setup_entry(
     if isinstance(model, ExperimentalControllerModel):
         # The WPM G has no entities from before the unique id scheme and none of
         # the model specific ones the migrations below look for.
-        _async_remove_wpm_g_diagnostic_button(hass, entry)
+        _async_migrate_wpm_g_test_build_entities(hass, entry)
     else:
         # Both have to run before the platforms are set up, so that the entities
         # are added to the registry entries and the device that already carry

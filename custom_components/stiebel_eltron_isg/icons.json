@@ -178,9 +178,6 @@
             "wpmg_external_start_brine_pump": {
                 "default": "mdi:information-outline"
             },
-            "wpmg_start_delay_active": {
-                "default": "mdi:information-outline"
-            },
             "wpmg_control_signal_external_booster_heater": {
                 "default": "mdi:information-outline"
             },

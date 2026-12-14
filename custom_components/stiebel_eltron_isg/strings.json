@@ -659,14 +659,14 @@
             "wpmg_hot_gas_mode_dhw_flow_temperature": {
                 "name": "Hot gas mode DHW flow temperature"
             },
-            "wpmg_evaporation_temperature_in_high_pressure_range": {
-                "name": "Evaporation temperature in high pressure range"
+            "wpmg_condensation_temperature": {
+                "name": "Condensation temperature"
             },
             "wpmg_condensation_temperature_in_high_pressure_range": {
                 "name": "Condensation temperature in high pressure range"
             },
-            "wpmg_condensation_temperature_in_low_pressure_range": {
-                "name": "Condensation temperature in low pressure range"
+            "wpmg_evaporation_temperature": {
+                "name": "Evaporation temperature"
             },
             "wpmg_superheating": {
                 "name": "Superheating"
@@ -719,6 +719,9 @@
             "wpmg_set_buffer_cylinder_temperature": {
                 "name": "Set buffer cylinder temperature"
             },
+            "wpmg_start_delay_remaining_time": {
+                "name": "Start delay remaining time"
+            },
             "wpmg_current_output_stage_compressor": {
                 "name": "Current output stage, compressor"
             },
@@ -727,6 +730,15 @@
             },
             "wpmg_percentage_compressor_speed": {
                 "name": "Percentage compressor speed"
+            },
+            "wpmg_operating_hours_compressor": {
+                "name": "Compressor operating hours"
+            },
+            "wpmg_operating_hours_dhw": {
+                "name": "DHW operating hours"
+            },
+            "wpmg_operating_hours_external_additional_heater": {
+                "name": "External additional heater operating hours"
             }
         },
         "binary_sensor": {
@@ -912,9 +924,6 @@
             },
             "wpmg_external_start_brine_pump": {
                 "name": "External start, brine pump"
-            },
-            "wpmg_start_delay_active": {
-                "name": "Start delay active"
             },
             "wpmg_control_signal_external_booster_heater": {
                 "name": "Control signal, external booster heater"

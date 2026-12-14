@@ -1508,14 +1508,18 @@ _WPMG_DEVICE_CLASSES = {
     "A": SensorDeviceClass.CURRENT,
     "V": SensorDeviceClass.VOLTAGE,
     "W": SensorDeviceClass.POWER,
+    "h": SensorDeviceClass.DURATION,
+    "s": SensorDeviceClass.DURATION,
 }
+# The operating hours only ever count up; everything else is a reading.
+_WPMG_STATE_CLASSES = {"h": SensorStateClass.TOTAL_INCREASING}
 
 WPMG_SENSOR_TYPES = [
     StiebelEltronSensorEntityDescription(
         key=f"wpmg_{attribute}",
         translation_key=f"wpmg_{attribute}",
         native_unit_of_measurement=unit or None,
-        state_class=SensorStateClass.MEASUREMENT,
+        state_class=_WPMG_STATE_CLASSES.get(unit, SensorStateClass.MEASUREMENT),
         device_class=_WPMG_DEVICE_CLASSES.get(unit),
         entity_registry_enabled_default=attribute in _WPMG_DEFAULT_ENABLED,
         modbus_register=wpmg_accessor(component, attribute),

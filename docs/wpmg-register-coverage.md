@@ -2,13 +2,14 @@
 
 Source: [ISG Modbus manual, chapter 9, printed pages 40–45](https://www.stiebel-eltron.com.au/download/1685919441_321798-44755-9770_ISG%20Modbus_en.pdf).
 The September 2026 diagnostic scan returned all 163 documented primary
-addresses. 149 fields are decoded according to the manual and exposed, 55 as
-numeric sensors and 94 as status or notification binary sensors. This confirms
-the read path on one installation, not every value or status transition on
-every device.
+addresses. 152 fields are decoded and exposed, 59 as numeric sensors and 93 as
+status or notification binary sensors. Alpha 4 was then tested on two
+installations, whose readings corrected the manual where noted below. This
+confirms the read path on those installations, not every value or status
+transition on every device.
 
 The integration reads input registers (function code 4) only and never writes.
-A normal poll is eleven block reads. The library numbers registers by their wire
+A normal poll is twelve block reads. The library numbers registers by their wire
 address, which is the documented reference minus 30001; the table below uses the
 documented reference.
 
@@ -30,12 +31,12 @@ documented reference.
 
 ## Excluded fields
 
-14 registers are not decoded:
+8 registers are not decoded:
 
 | References | Reason |
 | --- | --- |
 | 36000 | Printed room-temperature factor gives an implausible value. |
-| 36035–36036, 36050–36055 | Counter word ordering is not established; runtime samples conflict with the printed LSW/MSW order. The manual's 32-bit example also uses 65535 instead of 65536. |
+| 36035–36036 | Counter word ordering is not established; runtime samples conflict with the printed LSW/MSW order. The manual's 32-bit example also uses 65535 instead of 65536. |
 | 36121 | The meaning of this separate energy total and its relation to the other meter is not established. |
 | 36122 | Documented as boolean but the capture contains another code. |
 | 36123 | Decoded dew-point value is implausible; no substitute scaling is assumed. |
@@ -87,17 +88,14 @@ decoded and exposed.
 | 36034 | `external_start_brine_pump` | boolean | yes |
 | 36035 | `electrical_energy_kwh_total_lsw` | kWh | no |
 | 36036 | `electrical_energy_kwh_total_msw` | kWh | no |
-| 36050 | `hours_run_compressor_lsw` | h | no |
-| 36051 | `hours_run_compressor_msw` | h | no |
-| 36052 | `hours_run_booster_heater_lsw` | h | no |
-| 36053 | `hours_run_booster_heater_msw` | h | no |
-| 36054 | `hours_run_dhw_heating_lsw` | h | no |
-| 36055 | `hours_run_dhw_heating_msw` | h | no |
+| 36050–36051 | `operating_hours_compressor` | h | yes ¹ |
+| 36052–36053 | `operating_hours_dhw` | h | yes ¹ |
+| 36054–36055 | `operating_hours_external_additional_heater` | h | yes ¹ |
 | 36100 | `outside_temperature_averaged` | °C | yes |
 | 36101 | `dhw_temperature_weighted` | °C | yes |
-| 36102 | `evaporation_temperature_in_high_pressure_range` | °C | yes |
+| 36102 | `condensation_temperature` | °C | yes ² |
 | 36103 | `condensation_temperature_in_high_pressure_range` | °C | yes |
-| 36104 | `condensation_temperature_in_low_pressure_range` | °C | yes |
+| 36104 | `evaporation_temperature` | °C | yes ² |
 | 36105 | `superheating` | K | yes |
 | 36106 | `supercooling` | K | yes |
 | 36107 | `pressure_low_pressure_side` | bar | yes |
@@ -118,10 +116,10 @@ decoded and exposed.
 | 36122 | `comfort_mode` | boolean | no |
 | 36123 | `room_dew_point_temperature` | °C | no |
 | 36124 | `set_buffer_cylinder_temperature` | °C | yes |
-| 36125 | `start_delay_active` | boolean | yes |
-| 36126 | `current_output_stage_compressor` | stage | yes |
+| 36125 | `start_delay_remaining_time` | s | yes ³ |
+| 36126 | `current_output_stage_compressor` | stage | yes ⁴ |
 | 36127 | `current_output_stage_internal_booster_heater` | stage | yes |
-| 36128 | `percentage_compressor_speed` | % | yes |
+| 36128 | `percentage_compressor_speed` | % | yes ⁴ |
 | 37500 | `control_signal_external_booster_heater` | boolean | yes |
 | 37501 | `control_signal_internal_booster_heater_stage_2` | boolean | yes |
 | 37502 | `control_signal_heating_circuit_1_circulation_pump` | boolean | yes |
@@ -213,3 +211,19 @@ decoded and exposed.
 | 39061 | `level_2_notification_dhw_cylinder_sensor` | boolean | yes |
 | 39062 | `level_2_notification_maximum_pasteurisation_time` | boolean | yes |
 | 39063 | `level_3_notification_external_alarm` | boolean | yes |
+
+## Corrections measured on two installations
+
+1. Three unsigned 32-bit counters, high word first, in the order compressor,
+   DHW, external additional heater. The manual prints the low word first and
+   swaps DHW and heater. Both installations in issue #684 match their ISG or
+   display.
+2. The manual calls 36102 "evaporation temperature in high pressure range" and
+   36104 "condensation temperature in low pressure range". Supercooling comes
+   out as 36102 minus the liquid line and superheating as the suction gas minus
+   36104, at two operating points, so they are named by what they measure.
+   36103 keeps the manual's name.
+3. Documented as a 0/1 flag; it counts down in seconds (335, then 23 five
+   minutes later).
+4. Hundredths: 300 and 4165 while the compressor ran. Still to be confirmed
+   against the display with the compressor running.

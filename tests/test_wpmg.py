@@ -21,7 +21,7 @@ from pystiebeleltron.wpmg import (
     WpmGSystemValues,
 )
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.stiebel_eltron_isg import _platforms_for_entry
 from custom_components.stiebel_eltron_isg.binary_sensor import WPMG_BINARY_SENSOR_TYPES
@@ -60,9 +60,10 @@ DEFAULT_ENABLED_KEYS = {
     "wpmg_condenser_inlet_temperature",
     "wpmg_condenser_outlet_temperature",
 }
-# The eleven FC04 reads of one poll, in the order the library issues them.
+# The twelve FC04 reads of one poll, in the order the library issues them.
 POLL_PLAN = [
     (6000, 34),
+    (6049, 6),
     (6099, 21),
     (6123, 5),
     (7499, 9),
@@ -163,8 +164,8 @@ def test_catalogue_covers_exactly_the_library_fields() -> None:
     )
 
     assert catalogue == library
-    assert len(WPMG_SENSOR_TYPES) == 55
-    assert len(WPMG_BINARY_SENSOR_TYPES) == 94
+    assert len(WPMG_SENSOR_TYPES) == 59
+    assert len(WPMG_BINARY_SENSOR_TYPES) == 93
     assert all(
         not field.writable
         for model in (WpmGSystemValues, WpmGSystemState, WpmGAlarms)
@@ -454,6 +455,54 @@ async def test_alpha_3_entry_upgrades_in_place(
     assert entry.state is ConfigEntryState.NOT_LOADED
 
 
+async def test_alpha_4_entities_follow_the_renamed_keys(
+    hass: HomeAssistant,
+    mock_get_controller_model: MagicMock,
+    mock_modbus_connection: MockModbusConnection,
+) -> None:
+    """Alpha 4 temperatures keep entity and history; the start delay flag goes."""
+    _load_capture(mock_modbus_connection.for_unit(UNIT_ID))
+    entry = _wpm_g_entry()
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+
+    def stored(domain: str, key: str) -> er.RegistryEntry:
+        return registry.async_get_or_create(
+            domain,
+            DOMAIN,
+            build_unique_id(entry, key),
+            config_entry=entry,
+            suggested_object_id=f"stiebel_eltron_wpm_g_experimental_{key}",
+            disabled_by=None,
+        )
+
+    old_low = stored("sensor", "wpmg_condensation_temperature_in_low_pressure_range")
+    old_high = stored("sensor", "wpmg_evaporation_temperature_in_high_pressure_range")
+    start_delay = stored("binary_sensor", "wpmg_start_delay_active")
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    mock_get_controller_model.assert_not_called()
+    low = registry.async_get(old_low.entity_id)
+    high = registry.async_get(old_high.entity_id)
+    assert low is not None
+    assert low.unique_id == build_unique_id(entry, "wpmg_evaporation_temperature")
+    assert high is not None
+    assert high.unique_id == build_unique_id(entry, "wpmg_condensation_temperature")
+    # Same register, so the entity id and its history stay; capture word 6103.
+    assert hass.states.get(old_low.entity_id).state == "25.87"
+    assert registry.async_get(start_delay.entity_id) is None
+    remaining = registry.async_get_entity_id(
+        "sensor", DOMAIN, build_unique_id(entry, "wpmg_start_delay_remaining_time")
+    )
+    assert remaining is not None
+    assert (
+        registry.async_get(remaining).disabled_by
+        is er.RegistryEntryDisabler.INTEGRATION
+    )
+
+
 async def test_diagnostics_are_cached_redacted_and_leak_no_error_text(
     hass: HomeAssistant, mock_modbus_connection: MockModbusConnection
 ) -> None:
@@ -477,8 +526,9 @@ async def test_diagnostics_are_cached_redacted_and_leak_no_error_text(
     )
     values, model = diagnostics["data"]
     assert model == {"model": "WPM_G", "model_id": CONTROLLER_TYPE_WPM_G_EXPERIMENTAL}
-    assert values["outside_temperature_averaged"] == "19.49 °C"
-    assert values["level_1_notification"] == "—"
+    assert values["system_values"]["outside_temperature_averaged"] == "19.49 °C"
+    # The refused alarm block holds no value, so it is left out.
+    assert "alarms" not in values
     assert diagnostics["wpmg"] == {
         "controller_family": "wpm_g",
         "last_update_success": True,
